@@ -1,7 +1,7 @@
 # Telegram Desktop Build Environment - CentOS Stream 9 (Latest)
 # Production-ready, security-hardened, clean dependencies
 
-FROM quay.io/centos/centos:stream9@sha256:11518b98d8191980149b4dbcfa32a58d220e2aae07837cc8e4186be19cb0c0d2
+FROM quay.io/centos/centos:stream9@sha256:712c1f756bf584e0cdb32c8455040904dee860b4b06167aa6c8bebabd34a7b39
 
 LABEL maintainer="TgDesktop Multi-Account Builder"
 LABEL description="Secure build environment for Telegram Desktop with multi-account support"

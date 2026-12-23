@@ -3,7 +3,6 @@
 [![Tests](https://github.com/LightYagamiDeveloper/TgDesktop-multi-account/actions/workflows/tests.yml/badge.svg)](https://github.com/LightYagamiDeveloper/TgDesktop-multi-account/actions/workflows/tests.yml)
 [![CodeQL](https://github.com/LightYagamiDeveloper/TgDesktop-multi-account/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/LightYagamiDeveloper/TgDesktop-multi-account/actions/workflows/codeql-analysis.yml)
 [![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](https://python.org)
-[![Tests Passing](https://img.shields.io/badge/tests-passing-brightgreen)](docs/TESTING.md)
 [![Docker](https://img.shields.io/badge/Docker-build%20ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
@@ -12,7 +11,20 @@ Desktop](https://github.com/telegramdesktop/tdesktop) inside a Docker container,
 with a configurable maximum number of simultaneous accounts (`kMaxAccounts`).
 
 Original repository:
-[OpenTelegramFiles/TgDesktop-multi-account](https://github.com/OpenTelegramFiles/TgDesktop-multi-account).
+[OpenTelegramFiles/TgDesktop-multi-account](https://github.com/OpenTelegramFiles/TgDesktop-multi-account),
+by OpenTelegramFiles and contributors.
+
+## Contents
+
+- [What it does](#what-it-does)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Tests and checks](#tests-and-checks)
+- [Documentation](#documentation)
+- [Security](#security)
+- [License](#license)
 
 ## What it does
 

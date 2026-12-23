@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- README: table of contents, credit to the upstream project, and the static
+  test badge removed (the CI badge already covers it).
+
 ## [1.3.0] - 2026-08-17
 
 ### Added

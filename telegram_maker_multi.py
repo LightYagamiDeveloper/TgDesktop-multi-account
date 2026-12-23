@@ -42,8 +42,6 @@ from validation import ask_yes_no
 
 logger: logging.Logger = logging.getLogger(__name__)
 
-# Solo questi eseguibili possono essere avviati: gli input dell'utente sono
-# convalidati dai moduli dedicati e restano sempre argomenti separati.
 ALLOWED_COMMANDS = frozenset(
     {
         "apt",
@@ -59,8 +57,6 @@ ALLOWED_COMMANDS = frozenset(
     }
 )
 
-# Solo queste opzioni raggiungono il runner di processi. Qualsiasi altra
-# opzione (compresa una richiesta di shell) viene rifiutata prima dell'esecuzione.
 ALLOWED_OPTIONS = frozenset(
     {"capture_output", "env", "input", "stderr", "stdout", "text", "timeout"}
 )

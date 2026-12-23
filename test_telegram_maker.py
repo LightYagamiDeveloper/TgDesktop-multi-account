@@ -395,8 +395,6 @@ class TestRunCommandExec(unittest.TestCase):
         ):
             tm.run_command(["docker", "ps"], text=True)
         run.assert_called_once_with(["/usr/bin/docker", "ps"], check=True, text=True)
-        # Nessun comando fuori whitelist e nessuna opzione non consentita
-        # possono arrivare al runner.
         with self.assertRaises(FileNotFoundError):
             tm.run_command(["sh", "-c", "echo injection"])
         with self.assertRaises(ValueError):
@@ -862,8 +860,6 @@ class CommandRunnerTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # Le primitive POSIX non esistono su Windows: i test le sostituiscono
-        # con stub, quindi servono solo come attributi da poter patchare.
         for name, value in (
             ("WNOHANG", 1),
             ("POSIX_SPAWN_DUP2", 1),

@@ -156,8 +156,6 @@ def _configure_streams(
     capture_output: bool,
 ) -> tuple[int | None, int | None]:
     """Prepara le pipe di output e restituisce i descrittori di lettura."""
-    # I lati di scrittura finiscono in write_fds: vanno chiusi dal genitore
-    # solo dopo lo spawn, perche' posix_spawn li duplica nel figlio.
     out_read = err_read = None
     for fd_no, target in ((1, stdout), (2, stderr)):
         if capture_output and target is None:
@@ -263,15 +261,10 @@ def run(
             _close(reader_fd)
         raise
     finally:
-        # Il figlio ha le sue copie: il genitore chiude le proprie, cosi' la
-        # lettura dell'output vede la fine del flusso quando il figlio esce.
         _close(in_read)
         for write_fd in write_fds:
             _close(write_fd)
 
-    # La raccolta deve partire prima della scrittura della stdin e dell'attesa:
-    # con output oltre la capacita' della pipe il figlio si bloccherebbe
-    # scrivendo mentre il genitore resta fermo sulla sua stdin.
     collector = None
     if readers:
         collector = threading.Thread(target=_collect, args=(readers,), daemon=True)
@@ -279,8 +272,6 @@ def run(
 
     if in_write is not None and input is not None:
         payload = input.encode("utf-8") if isinstance(input, str) else input
-        # Se il comando chiude la stdin prima di leggerla, il suo codice di
-        # uscita viene comunque valutato da ``check``.
         _write(in_write, payload)
         _close(in_write)
 

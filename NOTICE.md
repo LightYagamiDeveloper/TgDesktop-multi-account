@@ -5,7 +5,7 @@ Questo progetto contiene strumenti e configurazioni per la compilazione e l'orch
 ## 1. Titolarità del Software
 
 - **Autore e Manutentore**: Alessandro Maule (Light Yagami).
-- **Licenza**: GNU General Public License v3.0 (GPL-3.0), consulta il file LICENSE per il testo completo.
+- **Licenza**: Apache License 2.0, consulta il file LICENSE per il testo completo.
 
 ## 2. Riferimenti a Telegram Desktop
 

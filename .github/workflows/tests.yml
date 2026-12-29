@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m unittest -v test_telegram_maker.py
+      - run: python -m unittest discover -v -p "test_*.py"
       - run: python -m py_compile telegram_maker_multi.py validation.py source_patch.py
 
   static-analysis:
@@ -57,8 +57,6 @@ jobs:
   sonarcloud:
     name: SonarCloud
     runs-on: ubuntu-latest
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -73,11 +71,11 @@ jobs:
           trap 'echo "comando fallito alla riga $LINENO: $BASH_COMMAND" >&2' ERR
           trap 'echo "test con copertura terminati"' EXIT
           python -m pip install --quiet --only-binary :all: coverage==7.17.5
-          python -m coverage run --source=. --omit=test_*.py -m unittest -v test_telegram_maker.py
+          python -m coverage run --source=. --omit=test_*.py -m unittest discover -v -p "test_*.py"
           python -m coverage xml -o coverage.xml
       # Il segreto SONAR_TOKEN manca nelle PR da fork e da Dependabot: l'analisi si salta.
       - name: Scansione SonarCloud
-        if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079  # v9.0.0
+        if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079  # v9.0.0 # nosemgrep: generic.secrets.security.detected-sonarqube-docs-api-key.detected-sonarqube-docs-api-key
         env:
-          SONAR_TOKEN: ${{ env.SONAR_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

@@ -58,7 +58,15 @@ ALLOWED_COMMANDS = frozenset(
 )
 
 ALLOWED_OPTIONS = frozenset(
-    {"capture_output", "env", "input", "stderr", "stdout", "text", "timeout"}
+    {
+        "capture_output",
+        "env",
+        "input_data",
+        "stderr",
+        "stdout",
+        "text",
+        "timeout",
+    }
 )
 
 
@@ -187,7 +195,7 @@ def _add_docker_key() -> None:
     run_command(["sudo", "install", "-d", "-m", "0755", "/etc/apt/keyrings"])
     run_command(
         ["sudo", "tee", DOCKER_KEYRING],
-        input=key.stdout,
+        input_data=key.stdout,
         text=True,
         stdout=DEVNULL,
     )
@@ -209,7 +217,7 @@ def _add_docker_repo() -> None:
     ).stdout.strip()
     run_command(
         ["sudo", "tee", DOCKER_SOURCE_FILE],
-        input=docker_apt_source(codename, arch),
+        input_data=docker_apt_source(codename, arch),
         text=True,
         stdout=DEVNULL,
     )

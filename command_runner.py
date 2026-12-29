@@ -186,9 +186,7 @@ def _spawn(
     esporre API di esecuzione dinamica a dati provenienti dall'esterno.
     """
     child_env = dict(os.environ if env is None else env)
-    return os.posix_spawn(  # nosemgrep: python.lang.security.audit.dangerous-spawn-process-audit.dangerous-spawn-process-audit
-        argv[0], list(argv), child_env, file_actions=actions
-    )
+    return os.posix_spawn(argv[0], list(argv), child_env, file_actions=actions)
 
 
 def _make_result(
@@ -209,7 +207,94 @@ def _make_result(
     return result
 
 
-def run(  # lizard forgives
+def _prepare_stdio(
+    argv: Sequence[str],
+    input_data: bytes | str | None,
+    stdout: Any,
+    stderr: Any,
+    capture_output: bool,
+) -> tuple[
+    list[tuple[Any, ...]],
+    dict[int, list[bytes]],
+    list[int],
+    int | None,
+    int | None,
+    int | None,
+    int | None,
+]:
+    """Prepara pipe e azioni di spawn; restituisce lo stato dei descrittori."""
+    actions: list[tuple[Any, ...]] = []
+    readers: dict[int, list[bytes]] = {}
+    write_fds: list[int] = []
+    out_read, err_read = _configure_streams(
+        actions, readers, write_fds, stdout, stderr, capture_output
+    )
+    in_read = in_write = None
+    if input_data is not None:
+        in_read, in_write = os.pipe()
+        actions.append((os.POSIX_SPAWN_DUP2, in_read, 0))
+    return actions, readers, write_fds, in_read, in_write, out_read, err_read
+
+
+def _launch(
+    argv: Sequence[str],
+    actions: list[tuple[Any, ...]],
+    readers: dict[int, list[bytes]],
+    write_fds: list[int],
+    in_read: int | None,
+    in_write: int | None,
+    env: Mapping[str, str] | None,
+) -> int:
+    """Avvia il processo e chiude i descrittori lato padre dopo lo spawn."""
+    try:
+        pid = _spawn(argv, actions, env)
+    except BaseException:
+        _close(in_write)
+        for reader_fd in readers:
+            _close(reader_fd)
+        raise
+    finally:
+        _close(in_read)
+        for write_fd in write_fds:
+            _close(write_fd)
+    return pid
+
+
+def _start_collector(readers: dict[int, list[bytes]]) -> threading.Thread | None:
+    """Avvia il thread che svuota le pipe di output, se presenti."""
+    if not readers:
+        return None
+    collector = threading.Thread(target=_collect, args=(readers,), daemon=True)
+    collector.start()
+    return collector
+
+
+def _feed_input(in_write: int | None, input_data: bytes | str | None) -> None:
+    """Scrive l'input sulla stdin del figlio e chiude la pipe."""
+    if in_write is None or input_data is None:
+        return
+    payload = input_data.encode("utf-8") if isinstance(input_data, str) else input_data
+    _write(in_write, payload)
+    _close(in_write)
+
+
+def _finish(
+    pid: int,
+    collector: threading.Thread | None,
+    timeout: float | None,
+    argv: Sequence[str],
+) -> int:
+    """Attende il figlio, raccoglie l'output e calcola il codice di uscita."""
+    status = _wait(pid, timeout)
+    if collector is not None:
+        collector.join()
+    returncode = os.waitstatus_to_exitcode(status)
+    if timeout is not None and returncode < 0:
+        raise CommandTimeout(argv, timeout)
+    return returncode
+
+
+def run(
     argv: Sequence[str],
     *,
     check: bool = False,
@@ -243,50 +328,13 @@ def run(  # lizard forgives
         CommandError: Se ``check`` e' vero e il comando fallisce.
     """
     _validate(argv, input_data, text)
-
-    actions: list[tuple[Any, ...]] = []
-    readers: dict[int, list[bytes]] = {}
-    write_fds: list[int] = []
-    in_read = in_write = None
-    out_read = err_read = None
-    try:
-        out_read, err_read = _configure_streams(
-            actions, readers, write_fds, stdout, stderr, capture_output
-        )
-        if input_data is not None:
-            in_read, in_write = os.pipe()
-            actions.append((os.POSIX_SPAWN_DUP2, in_read, 0))
-        pid = _spawn(argv, actions, env)
-    except BaseException:
-        _close(in_write)
-        for reader_fd in readers:
-            _close(reader_fd)
-        raise
-    finally:
-        _close(in_read)
-        for write_fd in write_fds:
-            _close(write_fd)
-
-    collector = None
-    if readers:
-        collector = threading.Thread(target=_collect, args=(readers,), daemon=True)
-        collector.start()
-
-    if in_write is not None and input_data is not None:
-        payload = (
-            input_data.encode("utf-8") if isinstance(input_data, str) else input_data
-        )
-        _write(in_write, payload)
-        _close(in_write)
-
-    status = _wait(pid, timeout)
-    if collector is not None:
-        collector.join()
-
-    returncode = os.waitstatus_to_exitcode(status)
-    if timeout is not None and returncode < 0:
-        raise CommandTimeout(argv, timeout)
-
+    actions, readers, write_fds, in_read, in_write, out_read, err_read = _prepare_stdio(
+        argv, input_data, stdout, stderr, capture_output
+    )
+    pid = _launch(argv, actions, readers, write_fds, in_read, in_write, env)
+    collector = _start_collector(readers)
+    _feed_input(in_write, input_data)
+    returncode = _finish(pid, collector, timeout, argv)
     result = _make_result(argv, readers, out_read, err_read, returncode)
     if check and returncode != 0:
         raise CommandError(returncode, argv)
